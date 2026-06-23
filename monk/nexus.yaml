@@ -1,0 +1,57 @@
+namespace: nexus
+
+base:
+  defines: runnable
+  metadata:
+    name: Nexus Repository
+    description: |
+      Reusable self-contained Sonatype Nexus Repository Core service.
+      Nexus Repository Core uses embedded H2 storage and persists repository
+      data under /nexus-data, so this base template does not require an
+      external database, queue, object store, search engine, or model server.
+    tags: nexus, repository, artifact-repository, maven, raw, storage, self-hosted
+    website: https://www.sonatype.com/products/sonatype-nexus-repository
+    source: https://github.com/sonatype/nexus-public
+    publisher: monk.io
+    icon: https://assets.sonatype.com/hubfs/Sonatype_Logos/SON_logo_main.svg
+    private: false
+  variables:
+    nexus-image-tag:
+      type: string
+      value: latest
+      description: Public Docker Hub sonatype/nexus3 image tag used to run Nexus Repository.
+    nexus-storage-name:
+      type: string
+      value: nexus-data
+      description: Monk volume subdirectory used for persistent Nexus repository data and generated admin password.
+    nexus-http-port:
+      type: int
+      value: 8081
+      description: Nexus Repository HTTP port inside the container and Monk network.
+    nexus-security-random-password:
+      type: string
+      env: NEXUS_SECURITY_RANDOMPASSWORD
+      value: "true"
+      description: Keeps Nexus initial admin password randomly generated and stored in /nexus-data/admin.password instead of using a default password.
+    nexus-extra-jvm-opts:
+      type: string
+      env: INSTALL4J_ADD_VM_PARAMS
+      value: "-Xms1200m -Xmx1200m -XX:MaxDirectMemorySize=2g"
+      description: JVM memory options for Nexus Repository. Inheriting templates can tune this for the target host size.
+  containers:
+    nexus:
+      image: sonatype/nexus3
+      image-tag: <- $nexus-image-tag
+      restart: unless-stopped
+      privileged: false
+      paths:
+        - <- `${monk-volume-path}/${nexus-storage-name}:/nexus-data`
+      logs:
+        quota: 200M
+        count: 5
+  services:
+    http:
+      container: nexus
+      port: <- $nexus-http-port
+      protocol: tcp
+      description: Private Nexus Repository HTTP UI and REST API endpoint for trusted Monk connections.

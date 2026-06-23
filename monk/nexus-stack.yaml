@@ -1,0 +1,78 @@
+namespace: nexus
+
+stack:
+  defines: runnable
+  inherits: nexus/base
+  metadata:
+    name: Nexus Repository Standalone Stack
+    description: |
+      Production-oriented standalone Nexus Repository Core deployment with
+      persistent /nexus-data storage. The authenticated Nexus UI and REST API
+      are exposed only through Monk ingress on ingress-capable targets; local
+      targets should use nexus/stack-local for published-port verification.
+    tags: nexus, repository, artifact-repository, maven, raw, standalone, production
+    website: https://www.sonatype.com/products/sonatype-nexus-repository
+    source: https://github.com/sonatype/nexus-public
+    publisher: monk.io
+    icon: https://assets.sonatype.com/hubfs/Sonatype_Logos/SON_logo_main.svg
+    private: false
+  variables:
+    nexus-storage-name:
+      type: string
+      value: nexus-stack-data
+      description: Monk volume subdirectory used for durable production Nexus data and the generated initial admin password.
+  services:
+    http:
+      container: nexus
+      port: <- $nexus-http-port
+      protocol: tcp
+      publish: false
+      description: Authenticated Nexus Repository UI and REST API endpoint intended for production Monk ingress.
+      ingress-routes:
+        nexus:
+          path-prefix: /
+  checks:
+    readiness:
+      code: http-get-service("nexus/stack", "http", "/service/rest/v1/status") get-member("status") 200 equal?
+      period: 15
+      initialDelay: 30
+      attempts: 80
+
+stack-local:
+  defines: runnable
+  inherits: nexus/base
+  metadata:
+    name: Nexus Repository Standalone Local Stack
+    description: |
+      Local verification flavor for the standalone Nexus Repository stack. It
+      persists /nexus-data and publishes the authenticated Nexus HTTP service
+      on a non-privileged localhost port because ingress is unavailable locally.
+    tags: nexus, repository, artifact-repository, maven, raw, standalone, local
+    website: https://www.sonatype.com/products/sonatype-nexus-repository
+    source: https://github.com/sonatype/nexus-public
+    publisher: monk.io
+    icon: https://assets.sonatype.com/hubfs/Sonatype_Logos/SON_logo_main.svg
+    private: false
+  variables:
+    nexus-storage-name:
+      type: string
+      value: nexus-stack-local-data
+      description: Monk volume subdirectory used for durable local Nexus verification data and the generated initial admin password.
+    nexus-host-port:
+      type: int
+      value: 18081
+      description: Non-privileged localhost host port published for local Nexus HTTP verification.
+  services:
+    http:
+      container: nexus
+      port: <- $nexus-http-port
+      protocol: tcp
+      publish: true
+      host-port: <- $nexus-host-port
+      description: Published local Nexus Repository HTTP UI and REST API endpoint for deployment verification.
+  checks:
+    readiness:
+      code: http-get-service("nexus/stack-local", "http", "/service/rest/v1/status") get-member("status") 200 equal?
+      period: 15
+      initialDelay: 30
+      attempts: 80
