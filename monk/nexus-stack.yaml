@@ -16,11 +16,6 @@ stack:
     publisher: monk.io
     icon: https://assets.sonatype.com/hubfs/Sonatype_Logos/SON_logo_main.svg
     private: false
-  variables:
-    nexus-storage-name:
-      type: string
-      value: nexus-stack-data
-      description: Monk volume subdirectory used for durable production Nexus data and the generated initial admin password.
   services:
     http:
       container: nexus
@@ -54,10 +49,6 @@ stack-local:
     icon: https://assets.sonatype.com/hubfs/Sonatype_Logos/SON_logo_main.svg
     private: false
   variables:
-    nexus-storage-name:
-      type: string
-      value: nexus-stack-local-data
-      description: Monk volume subdirectory used for durable local Nexus verification data and the generated initial admin password.
     nexus-host-port:
       type: int
       value: 18081

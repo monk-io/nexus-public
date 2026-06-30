@@ -20,10 +20,6 @@ base:
       type: string
       value: latest
       description: Public Docker Hub sonatype/nexus3 image tag used to run Nexus Repository.
-    nexus-storage-name:
-      type: string
-      value: nexus-data
-      description: Monk volume subdirectory used for persistent Nexus repository data and generated admin password.
     nexus-http-port:
       type: int
       value: 8081
@@ -44,11 +40,15 @@ base:
       image-tag: <- $nexus-image-tag
       restart: unless-stopped
       privileged: false
-      paths:
-        - <- `${monk-volume-path}/${nexus-storage-name}:/nexus-data`
+      mounted-volumes:
+        nexus-data:
+          path: /nexus-data
       logs:
         quota: 200M
         count: 5
+  volumes:
+    nexus-data:
+      kind: local
   services:
     http:
       container: nexus
