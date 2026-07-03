@@ -58,6 +58,7 @@ stack-local:
       container: nexus
       port: <- $nexus-http-port
       protocol: tcp
+      publish: true
       host-port: <- $nexus-host-port
       description: Published local Nexus Repository HTTP UI and REST API endpoint for deployment verification.
   checks:
